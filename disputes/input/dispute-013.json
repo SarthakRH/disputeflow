@@ -5,10 +5,10 @@
   "payment_intent_id": "pi_demo_013",
   "order_id": "order-demo-013",
   "customer_id": "cus_demo_013",
-  "merchant_name": "Demo Merchant 013",
+  "merchant_name": "Sneha Store 013",
   "customer": {
-    "name": "Synthetic Customer 013",
-    "email": "customer013@example.test"
+    "name": "Sneha Demo Customer 013",
+    "email": "sneha.customer013@example.test"
   },
   "dispute_amount": 113.0,
   "transaction_amount": 113.0,
@@ -81,28 +81,28 @@
       "type": "invoice",
       "title": "Synthetic invoice",
       "repository_path": "disputes/artifacts/df-demo-013/invoice.json",
-      "sha256": "4b729066dfe2f2a976b3d25878135f7d4472e50c29768a8cc95c1763b252e24f"
+      "sha256": "9481be0d8df3af324f900d4f07ee3312b5f4b8d99dbd700018cc7064b77ba3b7"
     },
     {
       "artifact_id": "artifact-df-demo-013-refund_confirmation",
       "type": "refund",
       "title": "Synthetic refund confirmation",
       "repository_path": "disputes/artifacts/df-demo-013/refund_confirmation.json",
-      "sha256": "1f604d85b0bbc509a7389fd6e97cbf84ddf07e4e6cf0ac322c6252d5bc69debc"
+      "sha256": "67f2f7152d3af7de3a4a519ea9864dc9235140d4752d330c4c5972fb23fdedfd"
     },
     {
       "artifact_id": "artifact-df-demo-013-refund_policy",
       "type": "refund_policy",
       "title": "Synthetic refund policy",
       "repository_path": "disputes/artifacts/df-demo-013/refund_policy.json",
-      "sha256": "b590100b4ba2b2c912a6ac1803968227235807b1d8dd450a58b593cfb5ebf71b"
+      "sha256": "d5c6b7a9d0ea5626da33c0fc39351ab6a8ac455294998c388de0a2de70accc71"
     },
     {
       "artifact_id": "artifact-df-demo-013-customer_communication",
       "type": "customer_communication",
       "title": "Synthetic customer communication",
       "repository_path": "disputes/artifacts/df-demo-013/customer_communication.json",
-      "sha256": "1fc9f8e77f3f487e7d0669f3c2330aec51481751b62bf4a1cf8118a42a9178a8"
+      "sha256": "347abfa7958d1d28b66087c191135c071f5423a9da4131af988017e892b643b2"
     }
   ],
   "expected_demo_outcome": "contest"

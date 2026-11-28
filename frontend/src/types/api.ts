@@ -54,6 +54,8 @@ export interface DisputeDetail {
 
 export interface ModelStatus {
   available: boolean;
+  analysis_available?: boolean;
+  demo_mode?: boolean;
   kind: string;
   dataset_kind: string;
   trained_from_real_outcomes: boolean;

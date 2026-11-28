@@ -13,8 +13,10 @@ from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from loguru import logger
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.api.dependencies import authenticate_websocket, require_api_key
@@ -48,7 +50,8 @@ async def lifespan(_app: FastAPI):
                 "LLM not configured — set OPENROUTER_API_KEY in .env. "
                 "API started in development mode; agent pipeline requires a real key."
             )
-    await init_db()
+    if cfg.app_env != "production":
+        await init_db()
     logger.info("DisputeFlow API ready")
     yield
 
@@ -68,6 +71,17 @@ app.add_middleware(
 )
 
 websocket_connections: dict[str, list[WebSocket]] = {}
+
+
+@app.exception_handler(SQLAlchemyError)
+async def database_error_handler(request: Request, exc: SQLAlchemyError):
+    logger.error("Database operation failed: {}", type(exc).__name__)
+    return JSONResponse(status_code=503, content={"detail": "Database unavailable. Verify Supabase credentials and apply migrations."})
+
+
+def require_strategy_model():
+    if not get_model_status()["analysis_available"]:
+        raise HTTPException(status_code=503, detail="Analysis unavailable: a validated trained strategy model must be deployed. Case import and review remain available.")
 
 
 async def broadcast_progress(session_id: str, message: dict[str, Any]) -> None:
@@ -127,9 +141,11 @@ async def health_ready() -> dict[str, Any]:
             await session.execute(select(CaseRecord).limit(1))
     except Exception as exc:
         ready = False
-        details["database"] = str(exc)
+        details["database"] = "unavailable: verify credentials and migrations"
     model_path = settings.model_path
-    if os.path.exists(model_path) or settings.allow_heuristic_model:
+    if settings.demo_mode:
+        details["model"] = "demo heuristic; not validated predictions"
+    elif os.path.exists(model_path) or settings.allow_heuristic_model:
         details["model"] = "ok" if os.path.exists(model_path) else "heuristic_allowed"
     else:
         ready = False
@@ -141,7 +157,10 @@ async def health_ready() -> dict[str, Any]:
         except Exception as exc:
             ready = False
             details["llm"] = str(exc)
-    return {"status": "ok" if ready else "degraded", "details": details}
+    return JSONResponse(
+        status_code=200 if ready else 503,
+        content={"status": "ok" if ready else "degraded", "details": details},
+    )
 
 
 @app.post("/disputes")
@@ -268,6 +287,7 @@ async def start_pipeline(
     session: AsyncSession = Depends(get_session),
     _: str = Depends(require_api_key),
 ) -> dict[str, Any]:
+    require_strategy_model()
     service = WorkflowService(session, broadcast_progress)
     try:
         result = await service.start(session_id)
@@ -354,6 +374,14 @@ async def get_trace(
     }
 
 
+@app.get("/disputes/{session_id}/events")
+async def pipeline_events(session_id: str, after: int = Query(default=0, ge=0), session: AsyncSession = Depends(get_session), _: str = Depends(require_api_key)):
+    repo = DisputeRepository(session)
+    if await repo.get(session_id) is None:
+        raise HTTPException(status_code=404, detail="Session not found")
+    return {"event": "snapshot", "events": await repo.list_events(session_id, after=after)}
+
+
 @app.websocket("/ws/{session_id}")
 async def websocket_endpoint(
     websocket: WebSocket,
@@ -414,10 +442,14 @@ async def github_fetch_one_and_start(
     session: AsyncSession = Depends(get_session),
     _: str = Depends(require_api_key),
 ) -> dict[str, Any]:
+    require_strategy_model()
     source = GitHubDisputeSource(session)
     try:
         selected = await source.fetch_one()
         await session.commit()
+        if os.getenv("VERCEL"):
+            result = await WorkflowService(session, broadcast_progress).start(selected["session_id"])
+            return {**selected, "status": result["status"], "message": "Analysis persisted; open the case to review its current state."}
         asyncio.create_task(run_pipeline_in_background(selected["session_id"]))
         return {
             **selected,
@@ -430,6 +462,11 @@ async def github_fetch_one_and_start(
         raise HTTPException(status_code=502 if isinstance(exc, GitHubAPIError) else 422, detail=str(exc)) from exc
     except InvalidTransition as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except IntegrityError as exc:
+        raise HTTPException(
+            status_code=409,
+            detail="This dispute id is already stored. Open it from the queue or fetch the next unprocessed file.",
+        ) from exc
 
 
 @app.post("/webhooks/github")

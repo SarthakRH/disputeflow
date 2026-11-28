@@ -40,6 +40,9 @@ class DisputeRepository:
     async def get(self, session_id: str) -> CaseRecord | None:
         return await self.session.get(CaseRecord, session_id)
 
+    async def get_by_case_id(self, case_id: str) -> CaseRecord | None:
+        return await self.session.scalar(select(CaseRecord).where(CaseRecord.case_id == case_id))
+
     async def get_or_raise(self, session_id: str) -> CaseRecord:
         record = await self.get(session_id)
         if record is None:

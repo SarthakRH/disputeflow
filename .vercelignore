@@ -1,0 +1,38 @@
+# Local Python environments and caches
+.env
+.env.local
+.env.production
+.env.development
+.env.*.local
+.venv/
+venv/
+**/__pycache__/
+**/*.pyc
+.pytest_cache/
+.pytest-tmp/
+pytest-cache-files-*/
+.mypy_cache/
+.ruff_cache/
+
+# Frontend dependencies and generated output
+frontend/node_modules/
+frontend/dist/
+frontend/build/
+
+# Local data, archives, and development-only repositories
+*.db
+*.sqlite
+*.sqlite3
+*.zip
+github-case-repo/
+disputes/artifacts/
+disputes/input/
+backend/data/real/
+backend/data/models/
+backend/data/synthetic/
+
+# Git and editor metadata
+.git/
+.cursor/
+.codex/
+.agents/

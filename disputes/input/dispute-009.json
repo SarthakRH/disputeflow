@@ -5,10 +5,10 @@
   "payment_intent_id": "pi_demo_009",
   "order_id": "order-demo-009",
   "customer_id": "cus_demo_009",
-  "merchant_name": "Demo Merchant 009",
+  "merchant_name": "Sneha Store 009",
   "customer": {
-    "name": "Synthetic Customer 009",
-    "email": "customer009@example.test"
+    "name": "Sneha Demo Customer 009",
+    "email": "sneha.customer009@example.test"
   },
   "dispute_amount": 109.0,
   "transaction_amount": 109.0,
@@ -74,21 +74,21 @@
       "type": "invoice",
       "title": "Synthetic invoice",
       "repository_path": "disputes/artifacts/df-demo-009/invoice.json",
-      "sha256": "92b9ccfa90873cdf496ce647fa51833c3be1a8eccdbaad0e9d87c3cf2a6b264e"
+      "sha256": "54f2ee0d25a60588167f1d4dcb6c6c34cc9e274c6ede9d1d812e30ffc4569d25"
     },
     {
       "artifact_id": "artifact-df-demo-009-customer_communication",
       "type": "customer_communication",
       "title": "Synthetic customer communication",
       "repository_path": "disputes/artifacts/df-demo-009/customer_communication.json",
-      "sha256": "3d634bb7fee1e00bd7baeec2ea1ff0d2abe6814ffc9ee7a022a3077f5c335d97"
+      "sha256": "3c8fd5be93c7345f4870d8f94a19d5e7dd03dad26a8382158740181a7adf796d"
     },
     {
       "artifact_id": "artifact-df-demo-009-refund_policy",
       "type": "refund_policy",
       "title": "Synthetic refund policy",
       "repository_path": "disputes/artifacts/df-demo-009/refund_policy.json",
-      "sha256": "bd117f9cf9bc78955a8cadfdf21646ac0eed98a2583024bd6bc2fd82b34d0f50"
+      "sha256": "047f3cb804fa854a9d6697133f05c3daa2b0ae7aa198b410a5fa0e413fe8acbd"
     }
   ],
   "expected_demo_outcome": "human_review"

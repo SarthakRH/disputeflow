@@ -5,10 +5,10 @@
   "payment_intent_id": "pi_demo_001",
   "order_id": "order-demo-001",
   "customer_id": "cus_demo_001",
-  "merchant_name": "Demo Merchant 001",
+  "merchant_name": "Sneha Store 001",
   "customer": {
-    "name": "Synthetic Customer 001",
-    "email": "customer001@example.test"
+    "name": "Sneha Demo Customer 001",
+    "email": "sneha.customer001@example.test"
   },
   "dispute_amount": 101.0,
   "transaction_amount": 101.0,
@@ -74,21 +74,21 @@
       "type": "invoice",
       "title": "Synthetic invoice",
       "repository_path": "disputes/artifacts/df-demo-001/invoice.json",
-      "sha256": "6f4b81ab038e703fb9cf86ee47b22fc265c2b91da21372e8dcebb3b9a42efa17"
+      "sha256": "03848a76edd3c4c41d4c17d4c082d763cb41eb776d402e55e0d58b0ea0d76e68"
     },
     {
       "artifact_id": "artifact-df-demo-001-authentication_result",
       "type": "authentication",
       "title": "Synthetic authentication result",
       "repository_path": "disputes/artifacts/df-demo-001/authentication_result.json",
-      "sha256": "c1fd32d7519370838816ce8f61ed5b39a8d5a2b309fd904fb12a1d372a0e7b52"
+      "sha256": "9f89976aa37bb584092cb768ed49f346053d9af6432c48747443ba54ab0f733c"
     },
     {
       "artifact_id": "artifact-df-demo-001-order_record",
       "type": "order",
       "title": "Synthetic order record",
       "repository_path": "disputes/artifacts/df-demo-001/order_record.json",
-      "sha256": "03df7fb4837e16d8e684211b7d683690727b7c6859990f36ec128baca82b2525"
+      "sha256": "9a7c1d58edb2eb200f58990388e1bac43ab46a6a8790d14d14839c37b71e0db2"
     }
   ],
   "expected_demo_outcome": "contest"

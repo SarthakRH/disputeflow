@@ -5,10 +5,10 @@
   "payment_intent_id": "pi_demo_018",
   "order_id": "order-demo-018",
   "customer_id": "cus_demo_018",
-  "merchant_name": "Demo Merchant 018",
+  "merchant_name": "Sneha Store 018",
   "customer": {
-    "name": "Synthetic Customer 018",
-    "email": "customer018@example.test"
+    "name": "Sneha Demo Customer 018",
+    "email": "sneha.customer018@example.test"
   },
   "dispute_amount": 410.0,
   "transaction_amount": 410.0,
@@ -74,28 +74,28 @@
       "type": "invoice",
       "title": "Synthetic invoice",
       "repository_path": "disputes/artifacts/df-demo-018/invoice.json",
-      "sha256": "c5b76f70276dfcf04f15c12afc436617f17fa98aa0d852a5fbfa543c9a3b118e"
+      "sha256": "961b9441f096776d2723e171d6214872caaf51267d62a0da103ea8e263ba1f9b"
     },
     {
       "artifact_id": "artifact-df-demo-018-refund_policy",
       "type": "refund_policy",
       "title": "Synthetic refund policy",
       "repository_path": "disputes/artifacts/df-demo-018/refund_policy.json",
-      "sha256": "59c654bf00a2deb1b078d660222e9e1311e41709041836c4d9ad4495b60c0975"
+      "sha256": "5c991861cea3d1970e0cc57c0d9ba7b0436e355ae566f00da333e4c7e4402f4c"
     },
     {
       "artifact_id": "artifact-df-demo-018-customer_communication",
       "type": "customer_communication",
       "title": "Synthetic customer communication",
       "repository_path": "disputes/artifacts/df-demo-018/customer_communication.json",
-      "sha256": "1b3e1c3a0ec3286c6e1a6a8e6004d9b59a00beb7648be890b0d0bca7c41253ca"
+      "sha256": "0fb0b8a07395f599e55f935e1b17be12e693f0034b97d52fe751e1fe57ad7e09"
     },
     {
       "artifact_id": "artifact-df-demo-018-order_record",
       "type": "order",
       "title": "Synthetic order record",
       "repository_path": "disputes/artifacts/df-demo-018/order_record.json",
-      "sha256": "626a0438fbb36befb83968240f1822b3459453093d1c4c1f1cabe1ac8a8e9004"
+      "sha256": "cdf08d69f21bb467865df0b5ad0ba3e2b7a7ab61ba351ceabb158fe72d73b9c8"
     }
   ],
   "expected_demo_outcome": "human_review"

@@ -1,6 +1,8 @@
 """Async database engine and session helpers."""
 
 from collections.abc import AsyncIterator
+import os
+from uuid import uuid4
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
@@ -17,6 +19,15 @@ _engine_kwargs: dict = {
 if _settings.is_sqlite:
     _engine_kwargs["connect_args"] = _settings.sqlite_connect_args
     _engine_kwargs["poolclass"] = NullPool
+elif os.getenv("VERCEL"):
+    # Vercel creates short-lived instances; do not keep pooled connections
+    # alive between invocations.
+    _engine_kwargs["poolclass"] = NullPool
+    _engine_kwargs["connect_args"] = {
+        "statement_cache_size": 0,
+        "prepared_statement_cache_size": 0,
+        "prepared_statement_name_func": lambda: f"__disputeflow_{uuid4().hex}__",
+    }
 
 engine = create_async_engine(_settings.async_database_url, **_engine_kwargs)
 SessionLocal = async_sessionmaker(engine, expire_on_commit=False, class_=AsyncSession)

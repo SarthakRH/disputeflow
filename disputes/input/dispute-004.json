@@ -5,10 +5,10 @@
   "payment_intent_id": "pi_demo_004",
   "order_id": "order-demo-004",
   "customer_id": "cus_demo_004",
-  "merchant_name": "Demo Merchant 004",
+  "merchant_name": "Sneha Store 004",
   "customer": {
-    "name": "Synthetic Customer 004",
-    "email": "customer004@example.test"
+    "name": "Sneha Demo Customer 004",
+    "email": "sneha.customer004@example.test"
   },
   "dispute_amount": 249.0,
   "transaction_amount": 249.0,
@@ -74,35 +74,35 @@
       "type": "invoice",
       "title": "Synthetic invoice",
       "repository_path": "disputes/artifacts/df-demo-004/invoice.json",
-      "sha256": "52d1a64048a455d783e5ab37aeb12c7a2440e6077b7ffca23ba84e3fdefcdaa2"
+      "sha256": "d667f562c7cf6159b0d27559ddcc361fb5169ba8dd629e43980aea70b5b18b67"
     },
     {
       "artifact_id": "artifact-df-demo-004-delivery_confirmation",
       "type": "delivery",
       "title": "Synthetic delivery confirmation",
       "repository_path": "disputes/artifacts/df-demo-004/delivery_confirmation.json",
-      "sha256": "c2f13966570c3adaaedd48d765f4373c9b3043f7f76642c5167d7ee7fcac618b"
+      "sha256": "02933dbcb716bced7253e523ae0d76c062df169c90c7939f6d7785e138396cd0"
     },
     {
       "artifact_id": "artifact-df-demo-004-signature_confirmation",
       "type": "signature",
       "title": "Synthetic signature confirmation",
       "repository_path": "disputes/artifacts/df-demo-004/signature_confirmation.json",
-      "sha256": "bed88b9d5c8951a0970156dfaf71c4c9d7588e18095ca2d3cc250b5c0a679057"
+      "sha256": "cdc7c3fc088a7881fd1a64a4e017315547dc2a1c37a361603d7e84c5b6d4936f"
     },
     {
       "artifact_id": "artifact-df-demo-004-tracking_events",
       "type": "tracking_events",
       "title": "Synthetic tracking events",
       "repository_path": "disputes/artifacts/df-demo-004/tracking_events.json",
-      "sha256": "5b9afa84f19e7fdf96e8888e262f8c23c968bfd4e1f3524c5d68e1af8eb13e07"
+      "sha256": "9293c8051753eca5967dc26c066afa9af0fd44c834127a767e33efe44a2d1a21"
     },
     {
       "artifact_id": "artifact-df-demo-004-customer_communication",
       "type": "customer_communication",
       "title": "Synthetic customer communication",
       "repository_path": "disputes/artifacts/df-demo-004/customer_communication.json",
-      "sha256": "4d97757fd754c3c59175116678fd866674b0669bfae41112339e1c349eabda58"
+      "sha256": "d1381e513d429d7d4e7a222842c55fcf870378baa2ffb2ed8d5a06b4304a297a"
     }
   ],
   "expected_demo_outcome": "contest"

@@ -216,8 +216,9 @@ class WorkflowService:
 
         result = await feedback_run({"case": dump_case(case), "session_id": session_id})
         case = load_case(result)
-        await persist_training_outcome(self.session, case)
-        await maybe_retrain_from_real_outcomes(self.session)
+        if not get_settings().demo_mode:
+            await persist_training_outcome(self.session, case)
+            await maybe_retrain_from_real_outcomes(self.session)
         await self._save_case(record, case, "completed")
         await self._persist_event(session_id, {"event": "pipeline_completed", "outcome": outcome})
         await self.session.commit()

@@ -5,10 +5,10 @@
   "payment_intent_id": "pi_demo_014",
   "order_id": "order-demo-014",
   "customer_id": "cus_demo_014",
-  "merchant_name": "Demo Merchant 014",
+  "merchant_name": "Sneha Store 014",
   "customer": {
-    "name": "Synthetic Customer 014",
-    "email": "customer014@example.test"
+    "name": "Sneha Demo Customer 014",
+    "email": "sneha.customer014@example.test"
   },
   "dispute_amount": 114.0,
   "transaction_amount": 114.0,
@@ -66,28 +66,28 @@
       "type": "order",
       "title": "Synthetic order record",
       "repository_path": "disputes/artifacts/df-demo-014/order_record.json",
-      "sha256": "684db616f90f8a9f58394e8a4046e19bed06bb33391f56c55bbb1a1b3dc9d763"
+      "sha256": "d3b52f848056222610727bdc8fb3605fa3594e5d8cc0a02ecf5e2fea9a81a482"
     },
     {
       "artifact_id": "artifact-df-demo-014-invoice",
       "type": "invoice",
       "title": "Synthetic invoice",
       "repository_path": "disputes/artifacts/df-demo-014/invoice.json",
-      "sha256": "1097a8da1fd745a27b2ebed0123623bf94a80cf14efc0f1793710ef1bdbf28d7"
+      "sha256": "a8389ad26fefe75d320dfdadbd8d6709661eeceb14563bfb273f62399a706bc3"
     },
     {
       "artifact_id": "artifact-df-demo-014-customer_communication",
       "type": "customer_communication",
       "title": "Synthetic customer communication",
       "repository_path": "disputes/artifacts/df-demo-014/customer_communication.json",
-      "sha256": "1a6181546ba84bdd9368b5c847e870eab460b3cb15944da4a15f7a97dc206001"
+      "sha256": "d91b7c005d63419d78f70154ce2c012dcfa41aab1ccaaaeb446ac2f6419dba8a"
     },
     {
       "artifact_id": "artifact-df-demo-014-terms_acceptance",
       "type": "terms_acceptance",
       "title": "Synthetic terms acceptance",
       "repository_path": "disputes/artifacts/df-demo-014/terms_acceptance.json",
-      "sha256": "782d79d1654ff4fd73157c4724a91bf769c6990e897ee90c9ba9c7508be6908f"
+      "sha256": "13a4d79cf26ebb3f114537e46f9d5f34757f323c07d614ae67a7b2081d127116"
     }
   ],
   "expected_demo_outcome": "accept"

@@ -5,10 +5,10 @@
   "payment_intent_id": "pi_demo_007",
   "order_id": "order-demo-007",
   "customer_id": "cus_demo_007",
-  "merchant_name": "Demo Merchant 007",
+  "merchant_name": "Sneha Store 007",
   "customer": {
-    "name": "Synthetic Customer 007",
-    "email": "customer007@example.test"
+    "name": "Sneha Demo Customer 007",
+    "email": "sneha.customer007@example.test"
   },
   "dispute_amount": 107.0,
   "transaction_amount": 107.0,
@@ -74,28 +74,28 @@
       "type": "invoice",
       "title": "Synthetic invoice",
       "repository_path": "disputes/artifacts/df-demo-007/invoice.json",
-      "sha256": "4a8113204883dc2c94af1dc43c25c7c85c0be78022da6b7c2071d4769cb52367"
+      "sha256": "34e9697ad90eea104f46a39105819d9bf7a0a9debdd06c2e3f208a2b0f7b1519"
     },
     {
       "artifact_id": "artifact-df-demo-007-refund_policy",
       "type": "refund_policy",
       "title": "Synthetic refund policy",
       "repository_path": "disputes/artifacts/df-demo-007/refund_policy.json",
-      "sha256": "ee6703cd71b71a535db81f93baea18c1cbbd477e1171aeaa2fbb04fd70d97ac4"
+      "sha256": "d857ac651ec32c4ffc13adc6cea032cb1ee222e5d795f1ff960dda8b9ba7cd42"
     },
     {
       "artifact_id": "artifact-df-demo-007-customer_communication",
       "type": "customer_communication",
       "title": "Synthetic customer communication",
       "repository_path": "disputes/artifacts/df-demo-007/customer_communication.json",
-      "sha256": "1dca28f8870683a645550a0eabec00c0fda10d22c0069f78fd3502338708e461"
+      "sha256": "ef3e26ab4913c50a4d1f679cafa06dec448763771378e21c91c0ce587e2135c5"
     },
     {
       "artifact_id": "artifact-df-demo-007-shipping_confirmation",
       "type": "shipping",
       "title": "Synthetic shipping confirmation",
       "repository_path": "disputes/artifacts/df-demo-007/shipping_confirmation.json",
-      "sha256": "688aeec9bf3bfd86449293bd130342166715b9a4aa0f43f09f9e135436504cdb"
+      "sha256": "47836c6cc13f688428c25d2c155e8f399f5a7982fac7a19989e382bdbc0b8893"
     }
   ],
   "expected_demo_outcome": "human_review"

@@ -1,0 +1,2 @@
+# The case corpus hashes artifact file bytes, including line endings.
+/disputes/artifacts/** text eol=lf

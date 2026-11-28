@@ -167,6 +167,29 @@ async def test_github_sync_success_and_unchanged(client, api_headers, monkeypatc
 
 
 @pytest.mark.asyncio
+async def test_sync_reuses_case_id_when_github_repo_changes(client, api_headers, monkeypatch):
+    doc, rel, blob = _dispute()
+    path = "disputes/input/dispute-001.json"
+    files = {path: _file(doc, "blob-1"), rel: blob}
+    monkeypatch.setattr(get_settings(), "github_owner", "old-owner")
+    monkeypatch.setattr(get_settings(), "github_repo", "old-repo")
+    _patch_source(monkeypatch, files)
+    first = await client.post("/github/sync", headers=api_headers)
+    assert first.status_code == 200
+    assert first.json()["imported"] == 1
+
+    monkeypatch.setattr(get_settings(), "github_owner", "snehagawali19")
+    monkeypatch.setattr(get_settings(), "github_repo", "disputeflow-cases")
+    _patch_source(monkeypatch, files)
+    second = await client.post("/github/sync", headers=api_headers)
+    assert second.status_code == 200
+    assert second.json()["rejected"] == 0
+    listed = await client.get("/disputes", headers=api_headers)
+    matching = [row for row in listed.json() if row.get("case_id") == doc["dispute_id"]]
+    assert len(matching) == 1
+
+
+@pytest.mark.asyncio
 async def test_fetch_one_reuses_an_imported_case_that_has_not_run(client, api_headers, monkeypatch):
     """A manual sync must not make the next fetch-and-analyze action unusable."""
     monkeypatch.setattr(get_settings(), "github_owner", "demo-owner")

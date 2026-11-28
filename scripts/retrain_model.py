@@ -40,7 +40,10 @@ def main() -> None:
     max_evals = int(os.getenv("HYPEROPT_EVALS", "8"))
 
     if args.real_only:
-        path = asyncio.run(_real_csv())
+        path = args.data_path or asyncio.run(_real_csv())
+        import pandas as pd
+        if len(pd.read_csv(path)) < MIN_REAL_ROWS:
+            raise SystemExit("Not enough real outcomes for training")
         model = train_model(path, max_evals=max_evals, dataset_kind="real_outcomes")
     else:
         model = train_model(args.data_path, max_evals=max_evals)

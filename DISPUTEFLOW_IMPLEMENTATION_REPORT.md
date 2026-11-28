@@ -3,7 +3,7 @@
 Date: 2026-09-15
 Workspace: E:\\disputeflow
 LLM provider: OpenRouter
-Configured GitHub repository: https://github.com/IvayloP0709/dispute-automation
+Configured GitHub repository: https://github.com/snehagawali19/disputeflow-cases
 
 ## Executive summary
 

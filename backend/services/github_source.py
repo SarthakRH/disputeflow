@@ -111,35 +111,15 @@ class GitHubDisputeSource:
                     "blob_sha": blob_sha,
                     "file_path": path,
                 }
-                if existing and existing.session_id:
-                    record = await self.repo.get(existing.session_id)
-                    if record is not None and record.pipeline_status not in {"created", "failed"}:
-                        unchanged += 1
-                        continue
-                    if record is None:
-                        await self.repo.create(existing.session_id, case)
-                        await AuditTrail(self.session, case.case_id, existing.session_id).add_entry(
-                            "github", "import", audit_payload
-                        )
-                        imported += 1
-                    else:
-                        await self.repo.save(record, case, pipeline_status="created")
-                        await AuditTrail(self.session, case.case_id, record.session_id).add_entry(
-                            "github", "update", audit_payload
-                        )
-                        updated += 1
-                    existing.import_key = key
-                    existing.commit_sha = sha
-                    existing.blob_sha = blob_sha
-                    existing.status = "imported"
-                    existing.rejected_reason = ""
-                    existing.updated_at = utcnow()
-                elif existing:
-                    session_id = str(uuid.uuid4())
-                    await self.repo.create(session_id, case)
-                    await AuditTrail(self.session, case.case_id, session_id).add_entry(
-                        "github", "import", audit_payload
-                    )
+                outcome, session_id = await self._upsert_case(case, existing, audit_payload)
+                if outcome == "unchanged":
+                    unchanged += 1
+                    continue
+                if outcome == "imported":
+                    imported += 1
+                else:
+                    updated += 1
+                if existing:
                     existing.import_key = key
                     existing.commit_sha = sha
                     existing.blob_sha = blob_sha
@@ -147,13 +127,7 @@ class GitHubDisputeSource:
                     existing.status = "imported"
                     existing.rejected_reason = ""
                     existing.updated_at = utcnow()
-                    imported += 1
                 else:
-                    session_id = str(uuid.uuid4())
-                    await self.repo.create(session_id, case)
-                    await AuditTrail(self.session, case.case_id, session_id).add_entry(
-                        "github", "import", audit_payload
-                    )
                     self.session.add(
                         GitHubImportRecord(
                             source_identity=identity,
@@ -166,7 +140,6 @@ class GitHubDisputeSource:
                             rejected_reason="",
                         )
                     )
-                    imported += 1
             except (GitHubImportError, GitHubAPIError, GitHubAuthError) as exc:
                 rejected += 1
                 if existing:
@@ -212,6 +185,25 @@ class GitHubDisputeSource:
             "commit_sha": sha,
         }
 
+    async def _upsert_case(self, case, existing: GitHubImportRecord | None, audit_payload: dict[str, Any]) -> tuple[str, str]:
+        record = None
+        if existing and existing.session_id:
+            record = await self.repo.get(existing.session_id)
+        if record is None:
+            record = await self.repo.get_by_case_id(case.case_id)
+        if record is not None:
+            if record.pipeline_status not in {"created", "failed"}:
+                return "unchanged", record.session_id
+            await self.repo.save(record, case, pipeline_status="created")
+            await AuditTrail(self.session, case.case_id, record.session_id).add_entry(
+                "github", "update", audit_payload
+            )
+            return "updated", record.session_id
+        session_id = existing.session_id if existing and existing.session_id else str(uuid.uuid4())
+        await self.repo.create(session_id, case)
+        await AuditTrail(self.session, case.case_id, session_id).add_entry("github", "import", audit_payload)
+        return "imported", session_id
+
     async def fetch_one(self) -> dict[str, Any]:
         """Import the next valid, unprocessed case without bulk-importing the corpus."""
         owner, repo = self.settings.github_owner_repo
@@ -241,13 +233,17 @@ class GitHubDisputeSource:
                     continue
 
             result = await self.sync(commit_sha=sha, file_path=path)
-            if result["imported"] or result["updated"]:
+            if result["imported"] or result["updated"] or result["unchanged"]:
                 record = await self.session.scalar(
                     select(GitHubImportRecord).where(GitHubImportRecord.source_identity == identity)
                 )
                 if record and record.session_id:
                     imported_case = await self.repo.get(record.session_id)
-                    imported_case_id = self.repo.to_case(imported_case).case_id if imported_case else ""
+                    if imported_case is None:
+                        continue
+                    if imported_case.pipeline_status not in {"created", "failed"}:
+                        continue
+                    imported_case_id = self.repo.to_case(imported_case).case_id
                     return {
                         "session_id": record.session_id,
                         "case_id": imported_case_id,

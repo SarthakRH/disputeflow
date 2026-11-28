@@ -10,21 +10,8 @@ import json
 import os
 from typing import Any
 
-import joblib
-import numpy as np
-import pandas as pd
-import xgboost as xgb
-from hyperopt import STATUS_OK, Trials, fmin, hp, tpe
-from imblearn.over_sampling import SMOTE
 from loguru import logger
-from sklearn.calibration import CalibratedClassifierCV
-from sklearn.metrics import (
-    average_precision_score,
-    brier_score_loss,
-    classification_report,
-    roc_auc_score,
-)
-from sklearn.model_selection import train_test_split
+from backend.core.config import get_settings
 
 from backend.models.dispute import DisputeCase
 from backend.utils.evidence_quality import credible_delivery_proof, positive_authentication
@@ -116,6 +103,8 @@ def _heuristic(features: dict[str, float]) -> tuple[float, float]:
 def _load_bundle(path: str) -> dict[str, Any] | None:
     if not os.path.exists(path):
         return None
+    import joblib
+
     bundle = joblib.load(path)
     if isinstance(bundle, dict) and "model" in bundle:
         return bundle
@@ -124,7 +113,8 @@ def _load_bundle(path: str) -> dict[str, Any] | None:
 
 def predict_win_probability(case: DisputeCase) -> tuple[float, float]:
     features = extract_features(case)
-    feature_df = pd.DataFrame([features])[FEATURE_COLUMNS]
+    if get_settings().demo_mode:
+        return _heuristic(features)
     path = default_model_path()
     bundle = None
     try:
@@ -133,12 +123,13 @@ def predict_win_probability(case: DisputeCase) -> tuple[float, float]:
         logger.warning(f"Model loading failed, using heuristic: {exc}")
 
     if bundle is None:
-        from backend.core.config import get_settings
-
         if get_settings().app_env == "production" and not get_settings().allow_heuristic_model:
             raise RuntimeError("Win-probability model artifact is missing")
         return _heuristic(features)
 
+    import pandas as pd
+
+    feature_df = pd.DataFrame([features])[FEATURE_COLUMNS]
     model = bundle["model"]
     columns = bundle.get("feature_columns", FEATURE_COLUMNS)
     proba = model.predict_proba(feature_df[columns])[0]
@@ -150,6 +141,8 @@ def predict_win_probability(case: DisputeCase) -> tuple[float, float]:
 def get_model_status() -> dict[str, Any]:
     """Return transparent, user-safe metadata for the strategy model."""
     path = default_model_path()
+    if get_settings().demo_mode:
+        return {"available": False, "analysis_available": True, "demo_mode": True, "kind": "demo heuristic", "dataset_kind": "none", "trained_from_real_outcomes": False, "rows": None, "roc_auc": None, "accuracy": None, "note": "Demo estimates only. No trained model or validated outcome prediction. Filing is simulated; demo outcomes are excluded from training."}
     manifest_path = os.path.join(os.path.dirname(path), "model_manifest.json")
     manifest: dict[str, Any] = {}
     try:
@@ -160,7 +153,8 @@ def get_model_status() -> dict[str, Any]:
     metrics = manifest.get("metrics") or {}
     return {
         "available": os.path.exists(path),
-        "kind": "xgboost" if os.path.exists(path) else "heuristic fallback",
+        "analysis_available": os.path.exists(path) or get_settings().allow_heuristic_model,
+        "kind": "xgboost" if os.path.exists(path) else ("heuristic fallback" if get_settings().allow_heuristic_model else "unavailable"),
         "dataset_kind": manifest.get("dataset_kind", "unknown"),
         "trained_from_real_outcomes": bool(manifest.get("trained_from_real_outcomes", False)),
         "rows": metrics.get("rows"),
@@ -180,6 +174,7 @@ def _file_checksum(path: str) -> str:
 
 def evaluate_holdout(y_test, y_proba, y_heuristic) -> dict[str, float]:
     """Compare model vs the labeling heuristic on a holdout. Not real-world accuracy."""
+    from sklearn.metrics import roc_auc_score, brier_score_loss
     return {
         "model_roc_auc": float(roc_auc_score(y_test, y_proba)),
         "heuristic_roc_auc": float(roc_auc_score(y_test, y_heuristic)),
@@ -190,6 +185,20 @@ def evaluate_holdout(y_test, y_proba, y_heuristic) -> dict[str, float]:
 
 
 def train_model(training_data_path: str | None = None, max_evals: int = 12, dataset_kind: str | None = None):
+    import joblib
+    import numpy as np
+    import pandas as pd
+    import xgboost as xgb
+    from hyperopt import STATUS_OK, Trials, fmin, hp, tpe
+    from sklearn.calibration import CalibratedClassifierCV
+    from sklearn.metrics import (
+        average_precision_score,
+        brier_score_loss,
+        classification_report,
+        roc_auc_score,
+    )
+    from sklearn.model_selection import train_test_split
+
     if training_data_path is None:
         training_data_path = os.path.join(
             os.path.dirname(__file__), "..", "data", "synthetic", "training_disputes.csv"
@@ -204,16 +213,19 @@ def train_model(training_data_path: str | None = None, max_evals: int = 12, data
         raise ValueError(f"Training data missing columns: {missing}")
 
     X = df[FEATURE_COLUMNS]
+    if not np.isfinite(X.to_numpy(dtype=float)).all():
+        raise ValueError("Training features must be finite")
+    if not df["outcome_won"].isin([0, 1]).all():
+        raise ValueError("Training labels must be binary final outcomes")
     y = df["outcome_won"].astype(int)
-    X_train, X_test, y_train, y_test = train_test_split(
+    if y.nunique() != 2 or y.value_counts().min() < 15:
+        raise ValueError("Training requires at least 15 examples of each outcome for tuning, calibration and holdout evaluation")
+    X_development, X_test, y_development, y_test = train_test_split(
         X, y, test_size=0.2, random_state=42, stratify=y
     )
-    k_neighbors = max(1, min(5, int(y_train.value_counts().min()) - 1))
-    try:
-        smote = SMOTE(random_state=42, sampling_strategy=0.5, k_neighbors=k_neighbors)
-        X_train, y_train = smote.fit_resample(X_train, y_train)
-    except ValueError as exc:
-        logger.warning(f"SMOTE skipped: {exc}")
+    X_train, X_validation, y_train, y_validation = train_test_split(
+        X_development, y_development, test_size=0.25, random_state=43, stratify=y_development
+    )
 
     space = {
         "n_estimators": hp.quniform("n_estimators", 80, 240, 20),
@@ -235,8 +247,8 @@ def train_model(training_data_path: str | None = None, max_evals: int = 12, data
             n_jobs=1,
         )
         clf.fit(X_train, y_train)
-        proba = clf.predict_proba(X_test)[:, 1]
-        return {"loss": 1 - roc_auc_score(y_test, proba), "status": STATUS_OK}
+        proba = clf.predict_proba(X_validation)[:, 1]
+        return {"loss": 1 - roc_auc_score(y_validation, proba), "status": STATUS_OK}
 
     trials = Trials()
     best = fmin(objective, space=space, algo=tpe.suggest, max_evals=max_evals, trials=trials, rstate=np.random.default_rng(42))
@@ -250,8 +262,8 @@ def train_model(training_data_path: str | None = None, max_evals: int = 12, data
         random_state=42,
         n_jobs=1,
     )
-    model = CalibratedClassifierCV(base, method="isotonic", cv=3)
-    model.fit(X_train, y_train)
+    model = CalibratedClassifierCV(base, method="sigmoid", cv=3)
+    model.fit(X_development, y_development)
 
     y_pred = model.predict(X_test)
     y_proba = model.predict_proba(X_test)[:, 1]
@@ -267,6 +279,7 @@ def train_model(training_data_path: str | None = None, max_evals: int = 12, data
         "report": classification_report(y_test, y_pred, output_dict=True),
         "best_params": {k: float(v) for k, v in best.items()},
         "rows": int(len(df)),
+        "evaluation_split": "60% tuning train / 20% tuning validation / 20% untouched test; calibrated on development folds",
         "dataset_kind": kind,
         "note": (
             "Real recorded outcomes — still not a card-network accuracy claim"

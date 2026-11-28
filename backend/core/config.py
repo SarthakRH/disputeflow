@@ -1,6 +1,7 @@
 """Validated application settings."""
 
 from functools import lru_cache
+import os
 from typing import Literal
 
 from pydantic import Field, field_validator, model_validator
@@ -32,21 +33,33 @@ class Settings(BaseSettings):
     llm_timeout_seconds: float = 45.0
     llm_max_retries: int = 2
 
-    database_url: str = "sqlite+aiosqlite:///./disputeflow.db"
+    database_url: str = Field(
+        default_factory=lambda: (
+            "sqlite+aiosqlite:////tmp/disputeflow.db"
+            if os.getenv("VERCEL")
+            else "sqlite+aiosqlite:///./disputeflow.db"
+        )
+    )
     checkpoint_database_url: str = ""
 
     allow_heuristic_model: bool = True
+    demo_mode: bool = False
     model_path: str = "backend/data/models/win_probability_model.pkl"
-    auto_approve_human_review: bool = True
+    auto_approve_human_review: bool = False
 
-    github_repo_url: str = "https://github.com/IvayloP0709/dispute-automation"
+    github_repo_url: str = "https://github.com/snehagawali19/disputeflow-cases"
     github_token: str = ""
     dispute_source: Literal["github", "local"] = "github"
-    github_owner: str = ""
-    github_repo: str = ""
+    github_owner: str = "snehagawali19"
+    github_repo: str = "disputeflow-cases"
     github_ref: str = "main"
     github_input_path: str = "disputes/input"
     github_webhook_secret: str = ""
+
+    supabase_url: str = ""
+    supabase_publishable_key: str = ""
+    supabase_secret_key: str = ""
+    supabase_jwks_url: str = ""
 
     @property
     def github_owner_repo(self) -> tuple[str, str]:
@@ -74,6 +87,25 @@ class Settings(BaseSettings):
     rate_limit_per_minute: int = 120
     max_request_bytes: int = 262144
 
+    @field_validator("*", mode="before")
+    @classmethod
+    def trim_environment_values(cls, value):
+        return value.strip() if isinstance(value, str) else value
+
+    @field_validator("database_url", mode="before")
+    @classmethod
+    def encode_database_credentials(cls, value):
+        # A raw @ in a database password otherwise becomes part of the host.
+        from urllib.parse import quote, unquote
+        if isinstance(value, str) and value.strip().startswith(("postgresql://", "postgresql+asyncpg://", "postgres://")):
+            scheme, rest = value.strip().split("://", 1)
+            if "@" in rest:
+                credentials, address = rest.rsplit("@", 1)
+                if ":" in credentials:
+                    user, password = credentials.split(":", 1)
+                    value = f"{scheme}://{user}:{quote(unquote(password), safe='')}@{address}"
+        return value
+
     @field_validator("secret_key", "api_key")
     @classmethod
     def reject_blank_secrets(cls, value: str) -> str:
@@ -94,8 +126,10 @@ class Settings(BaseSettings):
                 raise ValueError("Production SECRET_KEY must be a long unique value")
             if self.api_key in weak or len(self.api_key) < 24:
                 raise ValueError("Production API_KEY must be a long unique value")
-            if self.allow_heuristic_model:
+            if self.allow_heuristic_model and not self.demo_mode:
                 raise ValueError("Production ALLOW_HEURISTIC_MODEL must be false")
+            if not self.database_url.startswith(("postgresql://", "postgresql+asyncpg://", "postgres://")):
+                raise ValueError("Production DATABASE_URL must point to PostgreSQL")
         return self
 
     @staticmethod

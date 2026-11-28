@@ -99,6 +99,8 @@ async def maybe_retrain_from_real_outcomes(session: AsyncSession) -> dict:
     if count < MIN_REAL_ROWS:
         logger.info("Skipping real-only retrain: {} rows < {}", count, MIN_REAL_ROWS)
         return {"retrained": False, "real_rows": count, "min_required": MIN_REAL_ROWS}
+    if os.getenv("VERCEL"):
+        return {"retrained": False, "real_rows": count, "storage": "postgresql", "reason": "Export and retrain in a separate release job"}
     csv_path = await export_real_outcomes_csv(session)
     if not csv_path:
         return {"retrained": False, "real_rows": count, "min_required": MIN_REAL_ROWS}

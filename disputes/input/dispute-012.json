@@ -5,10 +5,10 @@
   "payment_intent_id": "pi_demo_012",
   "order_id": "order-demo-012",
   "customer_id": "cus_demo_012",
-  "merchant_name": "Demo Merchant 012",
+  "merchant_name": "Sneha Store 012",
   "customer": {
-    "name": "Synthetic Customer 012",
-    "email": "customer012@example.test"
+    "name": "Sneha Demo Customer 012",
+    "email": "sneha.customer012@example.test"
   },
   "dispute_amount": 112.0,
   "transaction_amount": 112.0,
@@ -59,7 +59,7 @@
       "type": "invoice",
       "title": "Synthetic invoice",
       "repository_path": "disputes/artifacts/df-demo-012/invoice.json",
-      "sha256": "3ee3f3957dbd1dab20ad7b0b3a838f64525e69387c56efe0f5dbc1ef5fb1797d"
+      "sha256": "66f1f7b3c2c1e54e070899f06ca140bb14ff8adffea83e2da7185fa18af5e311"
     }
   ],
   "expected_demo_outcome": "human_review"

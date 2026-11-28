@@ -1,227 +1,158 @@
 # DisputeFlow
 
-Demo operations console for payment-dispute *analysis*. Six LangGraph nodes (not a separate supervisor agent) classify a case, score **supplied** facts, draft a rebuttal, and record an **internal simulated filing**. Win probability is an XGBoost model trained on **synthetic heuristic labels**, not issuer outcomes.
+**An operations console for reviewing payment disputes, tracing evidence, and deciding when a case needs a human.**
 
-This is not a card-network integration, not a document-retrieval system, and not continuous learning.
+DisputeFlow imports versioned case files, checks the evidence supplied with each case, recommends a next action, and drafts a rebuttal. Reviewers can inspect the source and decision record, approve or reject a case, and record an outcome. Filing is an internal simulation.
 
-## What it is / is not
+[Quick start](#quick-start) · [Screen gallery](#screen-gallery) · [Workflow](#workflow) · [API](#api) · [Development](#development)
 
-| Claim | Reality |
-|---|---|
-| Multi-agent pipeline | Yes: intake → evidence → strategy → (HITL) → response → filing → awaiting outcome |
-| LangGraph supervisor agent | No separate supervisor LLM. A `StateGraph` routes nodes. |
-| Evidence collection | Scores GitHub-imported facts and artifacts only. No OCR, Stripe retrieval, or invented proof. |
-| Win probability | Trained on 2000 synthetic rows labeled by a hand-written `win_score`. Manifest metrics are **simulator AUC**, not business accuracy. |
-| Filing | Always simulated (`DF-SIM-...`). No Visa/Mastercard/Stripe submit. |
-| Feedback / continuous learning | After `POST .../outcome`, an LLM writes lessons on the case. Real rows are stored for later retrain; auto-retrain runs only when enough **real** outcomes exist. |
-| Operations dashboard | GitHub sync panel, case queue, stage stepper, human-review gates, JSON case dump. |
+![Animated walkthrough showing a synthetic dispute moving through analysis, human approval, and simulated filing](docs/media/dispute-walkthrough.gif)
 
-## Architecture
+The walkthrough uses the included synthetic cases, a local fixture-backed GitHub client, and scripted model responses. The dashboard, API, workflow events, and review actions are live in the local preview.
 
-- **Intake** — classifies reason, phase, and risk
-- **Evidence Assembly** — scores supplied processor/merchant facts and attached artifacts only
-- **Strategy** — XGBoost (or heuristic) win % + contest / accept / escalate
-- **Response Drafting** — rebuttal from supplied evidence
-- **Filing** — package checks + **simulated** internal filing (`DF-SIM-...`)
-- **Feedback** — runs only after a human records won / lost / withdrawn
+## Screen gallery
 
-Human review uses LangGraph `interrupt()`. Approve / reject / modify resume the same case. Filing success stops at `awaiting_outcome`.
+| Operations dashboard | Human review | Evidence and strategy |
+| --- | --- | --- |
+| [![Dashboard with the repository source and case counts](docs/media/dashboard.png)](docs/media/dashboard.png) | [![Decision checkpoint with the timeline and approval controls](docs/media/human-review.png)](docs/media/human-review.png) | [![Supplied evidence and strategy decision support](docs/media/evidence.png)](docs/media/evidence.png) |
+| See import activity and navigate the case queue. | Inspect the case and choose approve, re-analyze, or reject. | Check source records, evidence gaps, and model inputs. |
 
-## Requirements
+## Workflow
 
-- Python 3.11
-- Node 20+
-- A real `GROQ_API_KEY`, `OPENAI_API_KEY`, or `OPENROUTER_API_KEY` (`LLM_PROVIDER=openrouter`) for live LLM calls
-- PostgreSQL for Docker/production; SQLite for local/tests
-- A GitHub repository containing `disputes/input/*.json` and `disputes/artifacts/**`
+```mermaid
+flowchart LR
+    A["GitHub case + hashed artifacts"] --> B["Intake"]
+    B --> C["Evidence assembly"]
+    C --> D["Strategy"]
+    D -->|Review required| E{"Human decision"}
+    D -->|Continue| F["Response draft"]
+    E -->|Approve| F
+    E -->|Re-analyze| C
+    E -->|Reject| R["Accept case"]
+    F --> G["Filing validation"]
+    G -->|Package approved| H["Simulated filing"]
+    G -->|Needs review| K{"Filing review"}
+    K -->|Approve override| H
+    K -->|Reject| R
+    H --> I["Record outcome"]
+    I --> J["Feedback"]
+```
+
+1. **Import** a batch or fetch one unprocessed case. The importer checks artifact paths and SHA-256 hashes, then records the repository path, commit SHA, and blob SHA with the snapshot.
+2. **Analyze** the supplied record. Intake classifies the dispute, evidence assembly scores artifacts and identifies gaps, and strategy suggests contesting, accepting, or escalating.
+3. **Review** cases that meet the policy for approval, such as high-risk or incomplete records. LangGraph checkpoints allow the workflow to pause and resume after the operator acts. Filing validation can also return a case for review.
+4. **Draft and validate** an evidence-based response. A successful filing simulation creates a `DF-SIM-…` reference and puts the case in the awaiting-outcome queue.
+5. **Record** won, lost, or withdrawn and generate case-level feedback. Real outcomes can be evaluated for a later model retrain.
+
+The dashboard polls stored workflow events, and the backend also exposes a WebSocket stream. The trace endpoint exposes an audit chain and source provenance. The bootstrap XGBoost model uses 2,000 heuristic-labeled synthetic examples. Its holdout metrics describe performance on those labels and should be interpreted as simulator metrics.
 
 ## Quick start
 
-1. Copy environment defaults:
+Use Python 3.11 and Node.js 20 or newer. These commands use PowerShell and assume a fresh checkout.
 
-   ```bash
-   cp .env.example .env
-   ```
-
-   Set a real provider key. Change `SECRET_KEY` and `API_KEY` before any shared use.
-   Set `GITHUB_OWNER`, `GITHUB_REPO`, and `GITHUB_TOKEN` (Contents: Read).
-
-2. Create a virtualenv and install backend dependencies:
-
-   ```bash
-   python -m venv .venv
-   .venv\Scripts\activate
-   pip install -r requirements.txt
-   ```
-
-3. Generate **synthetic** training data and train the simulator model:
-
-   ```bash
-   python scripts/generate_training_data.py
-   python scripts/retrain_model.py
-   ```
-
-   Retrain from recorded real outcomes only (refuses if too few rows):
-
-   ```bash
-   python scripts/retrain_model.py --real-only
-   ```
-
-4. Compare the model to the labeling heuristic (not real-world accuracy):
-
-   ```bash
-   python scripts/evaluate_model.py
-   ```
-
-5. Generate and validate the synthetic GitHub dispute corpus (20 files):
-
-   ```bash
-   python scripts/generate_demo_disputes.py
-   python scripts/validate_github_cases.py
-   ```
-
-6. Start the API and dashboard:
-
-   ```bash
-   python -m backend.main
-   cd frontend
-   npm install
-   npm start
-   ```
-
-7. Open http://localhost:3000. The local Vite proxy reads `API_KEY` from
-   `.env`; the credential is not compiled into browser JavaScript. Use
-   **Sync GitHub cases** — the local create form is disabled when
-   `DISPUTE_SOURCE=github`.
-
-   To process one GitHub case at a time, use **Fetch & analyze one**. It selects
-   the next valid, unprocessed JSON case, fetches only that case and its
-   referenced artifacts, and starts the normal pipeline. The button skips
-   cases already running, awaiting review, awaiting outcome, or completed.
-
-## GitHub dispute intake
-
-Production input is a GitHub repository, not the dashboard form and not a
-local fixture directory. JSON files under `disputes/input/` are versioned
-**demo input**, not live Stripe, Visa, or Mastercard records. OpenRouter
-analyzes only those supplied facts; it does not retrieve payment records.
-Filing remains an internal `DF-SIM-...` simulation.
-
-### Repository layout
-
-```text
-disputes/input/dispute-001.json
-...
-disputes/input/dispute-020.json
-disputes/artifacts/<dispute_id>/invoice.json
+```powershell
+Copy-Item .env.example .env
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-Each dispute JSON lists artifacts with `repository_path` and a SHA-256 of
-the file bytes. Paths must stay inside `disputes/artifacts/`. The importer
-never executes repository files.
+In `.env`, set these values for local case creation and manual review. Keep the local SQLite URL from the template.
 
-Expected JSON fields include `dispute_id`, processor identifiers, amounts,
-`reason_code`, `dispute_phase`, payment method, verification (AVS/CVV/3DS),
-network context, order, optional shipping/communications/refunds/usage, and
-`artifacts[]`.
-
-### Token and webhook
-
-Use a fine-grained or classic PAT with **Contents: Read** on the dispute
-repo. Set `GITHUB_TOKEN` in `.env` only — never in frontend code.
-
-| Variable | Purpose |
-|---|---|
-| `DISPUTE_SOURCE=github` | Production source (use `local` only for explicit development) |
-| `GITHUB_OWNER` / `GITHUB_REPO` | Repository to list and fetch |
-| `GITHUB_REF` | Branch or commit-ish (default `main`) |
-| `GITHUB_INPUT_PATH` | Directory of JSON cases (default `disputes/input`) |
-| `GITHUB_TOKEN` | Server-side read token |
-| `GITHUB_WEBHOOK_SECRET` | HMAC secret for `POST /webhooks/github` |
-
-Webhook setup (GitHub → Settings → Webhooks):
-
-- Payload URL: `https://<your-host>/webhooks/github`
-- Content type: `application/json`
-- Secret: same as `GITHUB_WEBHOOK_SECRET`
-- Events: **Just the push event**
-
-The handler verifies `X-Hub-Signature-256`, accepts only `push`, ignores
-pushes that do not touch `disputes/input/**` or `disputes/artifacts/**`,
-and is idempotent on `X-GitHub-Delivery`. If the secret is unset, the
-webhook returns a safe skip message; use authenticated `POST /github/sync`.
-
-### Manual sync
-
-```bash
-curl -X POST http://localhost:8000/github/sync -H "X-API-Key: $API_KEY"
+```dotenv
+APP_ENV=development
+DISPUTE_SOURCE=local
+ALLOW_HEURISTIC_MODEL=true
+AUTO_APPROVE_HUMAN_REVIEW=false
 ```
 
-Response shape: `{ "imported", "updated", "unchanged", "rejected", "commit_sha" }`.
+For the full analysis and filing workflow, choose `LLM_PROVIDER=openrouter`, `openai`, or `groq` and supply the matching server-side key. Credential-free development supports opening the dashboard and creating local cases.
 
-### Production warnings
+Start the backend from the repository root.
 
-- Do not put `GITHUB_TOKEN` or `OPENROUTER_API_KEY` in the browser bundle.
-- `POST /disputes` is disabled unless `APP_ENV=test` or `DISPUTE_SOURCE=local`.
-- Missing evidence is recorded as gaps; models must not invent tracking, 3DS, or refunds.
-- Low-confidence and incomplete cases still require human review.
-
-## Docker production deployment
-
-Set unique production values for `SECRET_KEY` and `API_KEY` in `.env`, and
-put the credential in the variable matching `LLM_PROVIDER`. Then run:
-
-```bash
-docker compose build
-docker compose up -d
+```powershell
+.\.venv\Scripts\python.exe -m backend.main
 ```
 
-The backend image builds and embeds the bootstrap XGBoost artifact. Production
-rejects heuristic-model fallback; use `python scripts/retrain_model.py
---real-only` only after the minimum real-outcome threshold is reached.
-Nginx injects `API_KEY` only while proxying same-origin API and WebSocket
-traffic, and the backend is not published directly by Docker Compose.
+Start the frontend in a second terminal.
+
+```powershell
+Set-Location frontend
+npm install
+npm start
+```
+
+Open [the dashboard](http://localhost:3000), choose **New case**, enter synthetic transaction details, and select **Create & Start Pipeline**. The local Vite proxy adds the API key from `.env` to requests forwarded to port 8000.
+
+### Import the included corpus from GitHub
+
+The 20 demo JSON inputs in `disputes/input/` reference versioned files in `disputes/artifacts/`. To use the import controls, set these values in `.env` and restart the API.
+
+```dotenv
+DISPUTE_SOURCE=github
+GITHUB_OWNER=SarthakRH
+GITHUB_REPO=disputeflow
+GITHUB_REF=main
+GITHUB_INPUT_PATH=disputes/input
+GITHUB_REPO_URL=https://github.com/SarthakRH/disputeflow
+GITHUB_TOKEN=
+```
+
+For this private repository, set `GITHUB_TOKEN` to a token with **Contents: Read** on the repository. Use **Sync GitHub cases** to populate the queue or **Fetch & analyze one** to import and start the next eligible case.
+
+For push-driven ingestion, configure a GitHub webhook for `POST /webhooks/github` with content type `application/json`, push events, and the same secret as `GITHUB_WEBHOOK_SECRET`. The handler validates `X-Hub-Signature-256`, filters for relevant case and artifact paths, and deduplicates deliveries.
 
 ## API
 
-All routes except `/`, `/health/live`, `/health/ready`, and `POST /webhooks/github`
-require `X-API-Key`.
+Authenticated HTTP endpoints accept `X-API-Key`, or configured Supabase bearer authentication. Use the same-origin proxy when operating through the dashboard. The webhook uses its own signature check.
 
-- `POST /github/sync` — import or update cases from GitHub (idempotent)
-- `POST /github/fetch-one-and-start` — import one unprocessed case and start its pipeline
-- `GET /github/status` — repository, last commit, webhook configuration
-- `POST /webhooks/github` — signed GitHub `push` ingestion
-- `GET /disputes` — list GitHub-imported (and any allowed local) cases
-- `GET /disputes/{id}` — case detail including source metadata
-- `POST /disputes/{id}/start` — run the pipeline
-- `POST /disputes/{id}/decide` — human approve / reject / modify
-- `POST /disputes/{id}/outcome` — record won / lost / withdrawn (once)
-- `GET /disputes/{id}/trace` — agent trace and audit chain (includes commit/blob SHA)
-- `WS /ws/{id}?api_key=...` — progress stream with snapshot replay
-- `POST /disputes` — tests or `DISPUTE_SOURCE=local` only
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /health/live`, `GET /health/ready` | Liveness and readiness |
+| `GET /github/status`, `GET /model/status` | Source configuration, sync status, and model provenance |
+| `POST /github/sync`, `POST /github/fetch-one-and-start` | Import many cases or import and start one |
+| `GET /disputes`, `GET /disputes/{id}` | List cases or load a case and its source |
+| `POST /disputes`, `POST /disputes/{id}/start` | Create a case in local mode or start a pipeline |
+| `POST /disputes/{id}/decide`, `POST /disputes/{id}/outcome` | Resolve a review gate or record a case outcome |
+| `GET /disputes/{id}/trace`, `GET /disputes/{id}/events` | Read agent traces, audit history, and persisted progress |
+| `WS /ws/{id}` | Stream authenticated progress with replay |
+| `POST /webhooks/github` | Handle signed GitHub push deliveries |
 
-## Tests
+## Development
 
-```bash
-python scripts/validate_github_cases.py
-python scripts/generate_demo_disputes.py
-python -m pytest -q
-cd frontend && npm test && npm run build
+| Area | Stack and entry points |
+| --- | --- |
+| Dashboard | React, TypeScript, Vite · `frontend/src/` |
+| API | FastAPI, Pydantic, SQLAlchemy · `backend/api/` |
+| Workflow | LangGraph routing, checkpoints, and agent stages · `backend/workflows/`, `backend/agents/` |
+| Storage | SQLite for local use, PostgreSQL for deployment · `backend/db/`, `alembic/` |
+| Integrations | GitHub Contents API, optional Supabase authentication and LLM provider · `backend/services/` |
+| Modeling | XGBoost, synthetic data and evaluation scripts · `backend/models/`, `scripts/` |
+
+From the repository root, validate the included corpus and run backend tests.
+
+```powershell
+.\.venv\Scripts\python.exe scripts/validate_github_cases.py
+.\.venv\Scripts\python.exe -m pytest -q
 ```
 
-## Docker
+Build and test the frontend after installing its dependencies.
 
-```bash
-docker compose up --build
+```powershell
+Set-Location frontend
+npm test
+npm run build
 ```
 
-Filing remains an internal simulation and is labeled as such.
+To train the synthetic bootstrap model and evaluate it against the simulator labels, run the following from the repository root.
 
-## Security assumptions
+```powershell
+.\.venv\Scripts\python.exe scripts/generate_training_data.py
+.\.venv\Scripts\python.exe scripts/retrain_model.py
+.\.venv\Scripts\python.exe scripts/evaluate_model.py
+```
 
-- One backend replica is supported with in-process WebSocket fan-out
-- External card-network filing is intentionally simulated
-- Evidence agents never invent delivery, 3DS, or customer-communication proof
-- A shipping address is **not** delivery proof
-- Production rejects default/weak `SECRET_KEY` and `API_KEY` values
-- GitHub tokens and OpenRouter keys are never logged
+For deployment configuration and outcome provenance, see the [Vercel deployment guide](docs/VERCEL_PRODUCTION.md), [real outcome data guide](docs/REAL_OUTCOME_DATA_SOURCES.md), and [project reference](DISPUTEFLOW_PROJECT_REFERENCE.md). The repository also includes a Docker Compose setup for the frontend, API, and PostgreSQL.
+
+## Attribution
+
+Original DisputeFlow project by Sneha Gawali. The commit history in this copy preserves the original release attribution. [Upstream project](https://github.com/snehagawali19/disputeflow-platform)

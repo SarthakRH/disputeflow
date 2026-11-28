@@ -232,3 +232,22 @@ async def test_health_endpoints(client):
     assert live.status_code == 200
     assert ready.status_code == 200
     assert live.json()["status"] == "ok"
+
+
+@pytest.mark.asyncio
+async def test_readiness_fails_when_strategy_model_is_missing(client, monkeypatch):
+    from backend.api import routes
+
+    monkeypatch.setattr(routes.settings, "demo_mode", False)
+    monkeypatch.setattr(routes.settings, "allow_heuristic_model", False)
+    monkeypatch.setattr(routes.settings, "model_path", "missing-release-model.pkl")
+    response = await client.get("/health/ready")
+    assert response.status_code == 503
+    assert response.json()["details"]["model"] == "missing"
+
+
+def test_strategy_gateway_accepts_explicit_demo(monkeypatch):
+    from backend.api import routes
+
+    monkeypatch.setattr(routes, "get_model_status", lambda: {"available": False, "analysis_available": True})
+    routes.require_strategy_model()

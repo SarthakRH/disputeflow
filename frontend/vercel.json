@@ -1,3 +1,11 @@
 {
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "functions": {
+    "api/[...path].ts": { "maxDuration": 300 }
+  },
+  "routes": [
+    { "src": "/(.*)", "headers": { "X-Content-Type-Options": "nosniff", "Referrer-Policy": "strict-origin-when-cross-origin", "X-Frame-Options": "DENY" }, "continue": true },
+    { "handle": "filesystem" },
+    { "src": "/api/(.*)", "dest": "/api/[...path].ts" },
+    { "src": "/(.*)", "dest": "/index.html" }
+  ]
 }

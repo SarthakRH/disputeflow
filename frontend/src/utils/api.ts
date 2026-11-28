@@ -1,4 +1,4 @@
-import type { DisputeDetail, DisputeSession, GitHubStatus, GitHubSyncResult, ModelStatus } from "../types/api";
+import type { DisputeDetail, DisputeSession, GitHubStatus, GitHubSyncResult, ModelStatus, PipelineEvent } from "../types/api";
 
 export function apiBase(): string {
   return "/api";
@@ -21,6 +21,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     const detail = await response.text();
     throw new Error(`${response.status}: ${detail}`);
   }
+  if (!(response.headers.get("content-type") || "").includes("application/json")) {
+    throw new Error("API returned HTML instead of JSON. The deployment API route is unavailable.");
+  }
   return response.json() as Promise<T>;
 }
 
@@ -34,6 +37,7 @@ export const api = {
     request(`/disputes/${id}/outcome`, { method: "POST", body: JSON.stringify({ outcome, feedback }) }),
   get: (id: string) => request<DisputeDetail>(`/disputes/${id}`),
   trace: (id: string) => request(`/disputes/${id}/trace`),
+  events: (id: string, after = 0) => request<PipelineEvent>(`/disputes/${id}/events?after=${after}`),
   githubStatus: () => request<GitHubStatus>("/github/status"),
   modelStatus: () => request<ModelStatus>("/model/status"),
   githubSync: () => request<GitHubSyncResult>("/github/sync", { method: "POST" }),

@@ -5,10 +5,10 @@
   "payment_intent_id": "pi_demo_010",
   "order_id": "order-demo-010",
   "customer_id": "cus_demo_010",
-  "merchant_name": "Demo Merchant 010",
+  "merchant_name": "Sneha Store 010",
   "customer": {
-    "name": "Synthetic Customer 010",
-    "email": "customer010@example.test"
+    "name": "Sneha Demo Customer 010",
+    "email": "sneha.customer010@example.test"
   },
   "dispute_amount": 14.0,
   "transaction_amount": 14.0,
@@ -66,28 +66,28 @@
       "type": "invoice",
       "title": "Synthetic invoice",
       "repository_path": "disputes/artifacts/df-demo-010/invoice.json",
-      "sha256": "15af23d07d14d4c6e47c908fecfddf3698b34aae1ade84130858babb9148d3dd"
+      "sha256": "e5d8988310a0c633302d76eb68475fa6ccc4bdef26a7408bb328abd302de8e69"
     },
     {
       "artifact_id": "artifact-df-demo-010-terms_acceptance",
       "type": "terms_acceptance",
       "title": "Synthetic terms acceptance",
       "repository_path": "disputes/artifacts/df-demo-010/terms_acceptance.json",
-      "sha256": "7d307e60cacd5410e8f217048b2f1ac095663f0809e44f94b1f97f5b67466171"
+      "sha256": "35d573cc566586c416ce01c09fff13173ab2a76287589d43ed0f4d4b70fe54f4"
     },
     {
       "artifact_id": "artifact-df-demo-010-customer_communication",
       "type": "customer_communication",
       "title": "Synthetic customer communication",
       "repository_path": "disputes/artifacts/df-demo-010/customer_communication.json",
-      "sha256": "92f76ea0b761500455680556a1bb4f9830c7da0e4d21ce74f634283a0aa31f4a"
+      "sha256": "183a38b2cb7bbc88775adc3cdccb72902558b12f507c8a727009364e881f092a"
     },
     {
       "artifact_id": "artifact-df-demo-010-order_record",
       "type": "order",
       "title": "Synthetic order record",
       "repository_path": "disputes/artifacts/df-demo-010/order_record.json",
-      "sha256": "bd3fabbe8ff9b83ea6f9f80b203cd4822ce3d2e7f6cbc8152d7c90e5ff189714"
+      "sha256": "df5b88c24e4a7686c5f9fd57346a6fd30181edad68e0d44345a0c1b5c97b47ab"
     }
   ],
   "expected_demo_outcome": "contest"

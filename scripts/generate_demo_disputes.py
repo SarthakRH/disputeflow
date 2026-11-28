@@ -52,10 +52,10 @@ def base(n: int, **overrides) -> dict:
         "payment_intent_id": f"pi_demo_{idx}",
         "order_id": f"order-demo-{idx}",
         "customer_id": f"cus_demo_{idx}",
-        "merchant_name": f"Demo Merchant {idx}",
+        "merchant_name": f"Sneha Store {idx}",
         "customer": {
-            "name": f"Synthetic Customer {idx}",
-            "email": f"customer{idx}@example.test",
+            "name": f"Sneha Demo Customer {idx}",
+            "email": f"sneha.customer{idx}@example.test",
         },
         "dispute_amount": 100.00 + n,
         "transaction_amount": 100.00 + n,

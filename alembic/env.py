@@ -1,11 +1,22 @@
 from logging.config import fileConfig
+import os
 
 from alembic import context
+from dotenv import load_dotenv
 from sqlalchemy import engine_from_config, pool
 
 from backend.db.models import Base
+from backend.core.config import get_settings
 
 config = context.config
+load_dotenv()
+database_url = os.getenv("DATABASE_URL")
+if database_url:
+    database_url = get_settings().async_database_url
+    sync_url = database_url.replace("postgresql+asyncpg://", "postgresql+psycopg://", 1)
+    if sync_url.startswith("postgresql://"):
+        sync_url = sync_url.replace("postgresql://", "postgresql+psycopg://", 1)
+    config.set_main_option("sqlalchemy.url", sync_url.replace("%", "%%"))
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
